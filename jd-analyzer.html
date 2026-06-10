@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Description Analyzer</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    line-height: 1.6;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #f1f5f9;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: #94a3b8;
+    margin-bottom: 1.25rem;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 160px;
+    resize: vertical;
+    font-size: 14px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #2d3748;
+    background: #1a1f2e;
+    color: #e2e8f0;
+    font-family: inherit;
+    line-height: 1.6;
+    display: block;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  textarea:focus { border-color: #4a5568; }
+
+  textarea::placeholder { color: #4a5568; }
+
+  button {
+    margin-top: 12px;
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 8px;
+    border: 1px solid #2d3748;
+    background: #1a1f2e;
+    color: #e2e8f0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  button:hover { background: #252b3b; }
+  button:active { transform: scale(0.98); }
+
+  .err {
+    font-size: 13px;
+    color: #fc8181;
+    margin-top: 6px;
+    display: none;
+  }
+
+  #results { margin-top: 1.25rem; }
+
+  .card {
+    background: #1a1f2e;
+    border: 1px solid #2d3748;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 10px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .card-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #f1f5f9;
+  }
+
+  .card-body {
+    font-size: 14px;
+    color: #94a3b8;
+    line-height: 1.7;
+  }
+
+  .card-body p { margin-bottom: 6px; }
+  .card-body p:last-child { margin-bottom: 0; }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 10px 0 5px;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    margin: 2px 3px 2px 0;
+  }
+
+  .tag-warn  { background: #422006; color: #fbbf24; }
+
+  .row-item {
+    display: block;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin: 3px 0;
+    line-height: 1.5;
+  }
+
+  .row-must { background: #3b0f0f; color: #fca5a5; }
+  .row-nice { background: #052e16; color: #86efac; }
+
+  .diff-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .diff-easy   { background: #052e16; color: #86efac; }
+  .diff-medium { background: #422006; color: #fbbf24; }
+  .diff-hard   { background: #3b0f0f; color: #fca5a5; }
+
+  ul.tips { padding-left: 1.1rem; }
+  ul.tips li { font-size: 14px; color: #94a3b8; line-height: 1.6; margin-bottom: 5px; }
+  ul.tips li:last-child { margin-bottom: 0; }
+
+  .italic-muted { color: #4a5568; font-style: italic; font-size: 13px; }
+
+  /* Icon font via inline SVG data URIs — no internet needed */
+  .icon { display: inline-block; width: 1em; height: 1em; vertical-align: -0.125em; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>
+    <svg class="icon" style="width:22px;height:22px;flex-shrink:0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/>
+      <line x1="9" y1="9" x2="10" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/>
+    </svg>
+    Job description analyzer
+  </h1>
+  <p class="subtitle">Paste a job description and click Analyze to uncover hidden signals, culture clues, and CV tips.</p>
+
+  <textarea id="jd" placeholder="Paste the full job description here..."></textarea>
+  <div class="err" id="errmsg">Please paste a fuller job description first (at least a few sentences).</div>
+
+  <button onclick="runAnalysis()">
+    <svg class="icon" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4"/><path d="M21 5h-4"/>
+    </svg>
+    Analyze
+  </button>
+
+  <div id="results"></div>
+</div>
+
+<script>
+var TECH = ['python','javascript','typescript','java','golang','rust','scala','kotlin','swift','c++','c#','react','angular','vue','node','django','flask','spring','kubernetes','docker','aws','azure','gcp','terraform','sql','nosql','mongodb','postgres','mysql','redis','kafka','spark','hadoop','machine learning','deep learning','tensorflow','pytorch','nlp','llm','ci/cd','devops','microservices','rest','graphql','git','linux','bash','tableau','power bi','excel','figma','jira','salesforce'];
+var MUST_W = ['required','must have','must be','minimum','essential','mandatory','you will need','necessary','expected to'];
+var NICE_W = ['preferred','nice to have','bonus','plus','ideally','advantage','desired','a plus','beneficial'];
+var CULT = {
+  startup: ['startup','early-stage','series a','series b','seed','founding','wear many hats','scrappy','move fast','flat structure','equity','stock options'],
+  corporate: ['enterprise','fortune 500','global','compliance','governance','matrix','reporting lines','quarterly','kpi','stakeholders'],
+  remote: ['remote','distributed','async','work from home','wfh','flexible location','timezone'],
+  collab: ['cross-functional','collaboration','partner with','team player','collectively','together'],
+  fast: ['fast-paced','high-growth','scale rapidly','urgency','ambitious','deadline-driven'],
+  data: ['data-driven','metrics','a/b test','experimentation','analytics','kpi','measurement']
+};
+
+function tok(t) { return t.toLowerCase(); }
+function has(t, w) { return t.indexOf(w) !== -1; }
+function countMatches(t, arr) { var n = 0; for (var i = 0; i < arr.length; i++) { if (has(t, arr[i])) n++; } return n; }
+function findAll(t, arr) { var r = []; for (var i = 0; i < arr.length; i++) { if (has(t, arr[i])) r.push(arr[i]); } return r; }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function getYears(t) { var m = t.match(/(\d+)\+?\s*years?/gi); if (!m || !m.length) return 0; var max = 0; for (var i = 0; i < m.length; i++) { var n = parseInt(m[i]); if (n > max) max = n; } return max; }
+function hasDeg(t) { return /bachelor|master|phd|degree|\bbs\b|\bms\b|\bmba\b/i.test(t); }
+function splitLines(t) { return t.split(/[\n\r]+/).map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 15; }); }
+
+function getExpectations(t, raw) {
+  var r = [];
+  var yrs = getYears(raw);
+  var tech = findAll(t, TECH);
+  if (yrs >= 5) r.push('Senior-level seniority expected (' + yrs + '+ years listed) — they want someone who operates with minimal supervision.');
+  else if (yrs > 0 && yrs <= 2) r.push('Entry-to-mid level by years, but check the tech stack depth — the listed tools may raise the bar higher than the years suggest.');
+  if (tech.length >= 6) r.push('Broad tech coverage needed: ' + tech.slice(0,6).join(', ') + '. Versatility likely valued over deep specialization.');
+  else if (tech.length > 0) r.push('Core technical focus: ' + tech.join(', ') + '. Depth in these likely matters more than breadth.');
+  if (hasDeg(raw)) r.push('A degree is listed — but if you have equivalent experience, apply anyway. Most hiring managers treat this flexibly.');
+  if (/(deliver|ship|launch|release|deadline)/i.test(raw)) r.push('Delivery cadence matters here. Show concrete examples of shipping on time in your application.');
+  if (/(strategy|roadmap|vision|long.term)/i.test(raw)) r.push('Strategic thinking expected beyond pure execution — be ready to discuss how you have shaped direction before.');
+  if (!r.length) r.push('No standout expectation patterns detected. Read the responsibilities section carefully for implicit ownership signals.');
+  return r.slice(0, 5);
+}
+
+function getHidden(raw) {
+  var r = [];
+  if (/(own|lead|drive|spearhead|champion)/i.test(raw)) r.push('Strong ownership mentality expected — "lead" and "drive" language signals they want self-starters, not order-takers.');
+  if (/(communicat|present|storytell|narrativ)/i.test(raw)) r.push('Communication is non-negotiable here even if listed as a soft skill. Expect presentations or executive-facing work.');
+  if (/(ambiguous|unclear|undefined|evolving|shifting priorit)/i.test(raw)) r.push('The role involves navigating ambiguity. Adaptability and comfort with change are real requirements.');
+  if (/(multi.task|juggle|simultaneous|several project)/i.test(raw)) r.push('Parallel workload implied — strong prioritization and time management will be evaluated.');
+  if (/(mentor|junior|grow the team|hire|recruit)/i.test(raw)) r.push('Leadership or people management duties may be informal even without a manager title.');
+  if (/(startup|0 to 1|zero to one|greenfield|from scratch)/i.test(raw)) r.push('Building from scratch is likely. Expect greenfield work with little existing infrastructure or process.');
+  if (/(partner with|work with (eng|product|design|sales|market))/i.test(raw)) r.push('Deep cross-team collaboration is core — a siloed working style will not fit here.');
+  if (!r.length) r.push('No major hidden requirements detected. The JD reads as relatively transparent.');
+  return r.slice(0, 5);
+}
+
+function getCulture(t) {
+  var r = [];
+  if (countMatches(t, CULT.startup) >= 2)   r.push({lbl:'startup / growth culture', desc:'Equity, "wear many hats" language, and scrappy tone suggest a startup or high-growth environment.'});
+  if (countMatches(t, CULT.corporate) >= 2)  r.push({lbl:'enterprise / structured', desc:'Governance, compliance, and stakeholder references point to a larger, process-oriented organization.'});
+  if (countMatches(t, CULT.remote) >= 1)     r.push({lbl:'remote-friendly', desc:'Distributed work or WFH references indicate flexibility around location.'});
+  if (countMatches(t, CULT.collab) >= 2)     r.push({lbl:'team-first', desc:'Heavy emphasis on collaboration and cross-functional work — lone wolves may struggle here.'});
+  if (countMatches(t, CULT.fast) >= 2)       r.push({lbl:'high-pressure / fast-paced', desc:'Urgency and scale language suggests tight deadlines and frequent context-switching.'});
+  if (countMatches(t, CULT.data) >= 2)       r.push({lbl:'data-driven', desc:'Metrics, KPIs, and experimentation language — expect to justify decisions with numbers.'});
+  if (!r.length) r.push({lbl:'signals unclear', desc:'Not enough language to reliably detect culture. Check Glassdoor or LinkedIn for clues.'});
+  return r;
+}
+
+function getReqs(raw) {
+  var ls = splitLines(raw);
+  var must = [], nice = [];
+  for (var i = 0; i < ls.length; i++) {
+    var s = ls[i];
+    var sl = s.toLowerCase();
+    var isMust = false, isNice = false;
+    for (var j = 0; j < MUST_W.length; j++) { if (sl.indexOf(MUST_W[j]) !== -1) { isMust = true; break; } }
+    for (var j = 0; j < NICE_W.length; j++) { if (sl.indexOf(NICE_W[j]) !== -1) { isNice = true; break; } }
+    if (isNice) nice.push(s);
+    else if (isMust) must.push(s);
+  }
+  return { must: must.slice(0,4), nice: nice.slice(0,4) };
+}
+
+function getTips(raw, tech) {
+  var r = [];
+  if (tech.length) r.push('Mirror their stack in your CV: highlight ' + tech.slice(0,4).join(', ') + ' with concrete project examples.');
+  var yrs = getYears(raw);
+  if (yrs) r.push('They want ' + yrs + '+ years — if you are close, front-load your most senior achievements to compensate.');
+  if (/(metric|impact|result|outcome|improv|reduc|increas)/i.test(raw)) r.push('This role values measurable impact. Quantify CV bullets with percentages, time saved, or revenue influenced.');
+  if (/(communicat|present|stakeholder)/i.test(raw)) r.push('Include a line in your summary about communicating with non-technical stakeholders or senior leadership.');
+  if (/(cross.functional|collaboration|partner)/i.test(raw)) r.push('Highlight cross-team projects — name the teams you worked with (engineering, product, design, etc.).');
+  if (/(remote|distributed)/i.test(raw)) r.push('If you have remote experience, call it out explicitly and mention async communication tools you have used.');
+  r.push('Use keywords from the JD verbatim — many companies use ATS software that scans for exact phrase matches.');
+  return r.slice(0, 6);
+}
+
+function getDifficulty(raw, mustCount, tech) {
+  var yrs = getYears(raw);
+  var score = tech.length * 1.5 + yrs * 2 + mustCount * 1.2;
+  if (hasDeg(raw)) score += 5;
+  if (score < 18) return { lbl: 'Easy to get', cls: 'diff-easy', desc: 'Requirement density is relatively low. A solid, tailored application should be competitive.' };
+  if (score < 32) return { lbl: 'Medium difficulty', cls: 'diff-medium', desc: 'Moderate competition likely. Tailor your application carefully and cover the key requirements.' };
+  return { lbl: 'Hard to get', cls: 'diff-hard', desc: 'High requirement density — expect a rigorous process. Nailing the JD keywords is critical.' };
+}
+
+var ICONS = {
+  target: '<svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+  eye: '<svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  building: '<svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>',
+  list: '<svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><polyline points="4 6 5 7 7 5"/><polyline points="4 12 5 13 7 11"/><polyline points="4 18 5 19 7 17"/></svg>',
+  file: '<svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>',
+  traffic: '<svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="7" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"/></svg>',
+  check: '<svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  warn: '<svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+  flame: '<svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c0 6-6 6-6 12a6 6 0 0 0 12 0c0-6-6-6-6-12z"/><path d="M12 12c0 3-2 3-2 5a2 2 0 0 0 4 0c0-2-2-2-2-5z"/></svg>'
+};
+
+function makeCard(iconHtml, iconBg, iconColor, title, body) {
+  return '<div class="card">' +
+    '<div class="card-header">' +
+      '<div class="card-icon" style="background:' + iconBg + ';color:' + iconColor + '">' + iconHtml + '</div>' +
+      '<span class="card-title">' + esc(title) + '</span>' +
+    '</div>' +
+    '<div class="card-body">' + body + '</div>' +
+  '</div>';
+}
+
+function runAnalysis() {
+  var jd = document.getElementById('jd').value.trim();
+  var errEl = document.getElementById('errmsg');
+  if (jd.length < 80) { errEl.style.display = 'block'; return; }
+  errEl.style.display = 'none';
+
+  var t = tok(jd);
+  var tech = findAll(t, TECH);
+  var culture = getCulture(t);
+  var hidden = getHidden(jd);
+  var real = getExpectations(t, jd);
+  var reqs = getReqs(jd);
+  var tips = getTips(jd, tech);
+  var diff = getDifficulty(jd, reqs.must.length, tech);
+
+  var realBody = real.map(function(e) { return '<p>' + esc(e) + '</p>'; }).join('');
+  var hiddenBody = hidden.map(function(h) { return '<p>' + esc(h) + '</p>'; }).join('');
+
+  var cultBody = '';
+  for (var i = 0; i < culture.length; i++) {
+    cultBody += '<div style="margin-bottom:8px"><span class="tag tag-warn">' + esc(culture[i].lbl) + '</span><p style="margin-top:4px">' + esc(culture[i].desc) + '</p></div>';
+  }
+
+  var reqBody = '<p class="section-label">Must-have</p>';
+  if (reqs.must.length) {
+    for (var i = 0; i < reqs.must.length; i++) reqBody += '<div class="row-item row-must">' + esc(reqs.must[i]) + '</div>';
+  } else {
+    reqBody += '<p class="italic-muted">No explicit must-haves parsed — check bullet points manually.</p>';
+  }
+  reqBody += '<p class="section-label" style="margin-top:10px">Nice-to-have</p>';
+  if (reqs.nice.length) {
+    for (var i = 0; i < reqs.nice.length; i++) reqBody += '<div class="row-item row-nice">' + esc(reqs.nice[i]) + '</div>';
+  } else {
+    reqBody += '<p class="italic-muted">No explicit nice-to-haves parsed — look for "preferred" or "bonus" language.</p>';
+  }
+
+  var tipsBody = '<ul class="tips">';
+  for (var i = 0; i < tips.length; i++) tipsBody += '<li>' + esc(tips[i]) + '</li>';
+  tipsBody += '</ul>';
+
+  var diffIcon = diff.cls === 'diff-easy' ? ICONS.check : (diff.cls === 'diff-medium' ? ICONS.warn : ICONS.flame);
+  var diffBody = '<div class="diff-badge ' + diff.cls + '">' + diffIcon + esc(diff.lbl) + '</div><p>' + esc(diff.desc) + '</p>';
+
+  var html = '';
+  html += makeCard(ICONS.target,   '#1e2a1a', '#86efac', 'Real expectations',        realBody);
+  html += makeCard(ICONS.eye,      '#1e1a2e', '#a78bfa', 'Hidden requirements',       hiddenBody);
+  html += makeCard(ICONS.building, '#1a2030', '#60a5fa', 'Company culture signals',   cultBody);
+  html += makeCard(ICONS.list,     '#2a1f10', '#fbbf24', 'Must-have vs nice-to-have', reqBody);
+  html += makeCard(ICONS.file,     '#2a1018', '#f87171', 'CV & cover letter tips',    tipsBody);
+  html += makeCard(ICONS.traffic,  '#1a1f2e', '#94a3b8', 'Match difficulty',          diffBody);
+
+  document.getElementById('results').innerHTML = html;
+}
+</script>
+</body>
+</html>
